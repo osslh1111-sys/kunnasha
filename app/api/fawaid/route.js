@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { cleanFaida } from "@/lib/validate";
+import { db, listCategories } from "@/lib/db";
+import { cleanFaida, cleanLabel } from "@/lib/validate";
+import { PALETTE } from "@/lib/categories";
 
 export const dynamic = "force-dynamic";
 
@@ -17,15 +18,38 @@ export async function GET() {
   }
 }
 
-// يقبل فائدة واحدة أو مصفوفة فوائد (للاستيراد)
+// يقبل: فائدة واحدة، أو مصفوفة فوائد، أو نسخة احتياطية {categories, fawaid}
 export async function POST(request) {
   try {
     const body = await request.json();
-    const list = (Array.isArray(body) ? body : [body]).map(cleanFaida).filter(Boolean);
+    const sql = await db();
+
+    let items;
+    if (Array.isArray(body)) items = body;
+    else if (body && Array.isArray(body.fawaid)) {
+      items = body.fawaid;
+      // استيراد التصنيفات الناقصة من النسخة الاحتياطية
+      if (Array.isArray(body.categories)) {
+        const existing = await listCategories(sql);
+        let sort = existing.reduce((m, c) => Math.max(m, c.sort), -1) + 1;
+        for (const c of body.categories) {
+          const key = typeof c?.key === "string" ? c.key.slice(0, 40) : "";
+          const label = cleanLabel(c?.label);
+          if (!key || !label) continue;
+          if (existing.some((e) => e.key === key || e.label.trim() === label)) continue;
+          const color = /^#[0-9a-fA-F]{6}$/.test(c?.color || "") ? c.color : PALETTE[sort % PALETTE.length];
+          await sql`INSERT INTO categories (key, label, color, sort)
+                    VALUES (${key}, ${label}, ${color}, ${sort++})
+                    ON CONFLICT (key) DO NOTHING`;
+        }
+      }
+    } else items = [body];
+
+    const cats = await listCategories(sql);
+    const list = items.map((x) => cleanFaida(x, cats)).filter(Boolean);
     if (!list.length) {
       return NextResponse.json({ error: "لا يوجد نص للفائدة" }, { status: 400 });
     }
-    const sql = await db();
     const inserted = [];
     for (const f of list) {
       const [row] = await sql`
@@ -35,7 +59,8 @@ export async function POST(request) {
         RETURNING *`;
       inserted.push(row);
     }
-    return NextResponse.json(Array.isArray(body) ? inserted : inserted[0]);
+    const single = !Array.isArray(body) && !Array.isArray(body?.fawaid);
+    return NextResponse.json(single ? inserted[0] : inserted);
   } catch (e) {
     return fail(e);
   }

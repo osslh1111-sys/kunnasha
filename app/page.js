@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { CATEGORIES, categoryOf } from "@/lib/categories";
+import { categoryOf, PALETTE, FALLBACK_KEY } from "@/lib/categories";
 
 // تطبيع عربي للبحث: حذف التشكيل والتطويل وتوحيد الألف والياء والتاء المربوطة
 function normalize(s = "") {
@@ -46,15 +46,39 @@ export default function Home() {
   const [menu, setMenu] = useState(false);
   const [importing, setImporting] = useState(false);
   const [toast, setToast] = useState("");
+  const [cats, setCats] = useState([]);
+  const [managing, setManaging] = useState(false);
 
   async function load() {
     setLoadError("");
-    const res = await fetch("/api/fawaid", { cache: "no-store" });
+    const [res, cres] = await Promise.all([
+      fetch("/api/fawaid", { cache: "no-store" }),
+      fetch("/api/categories", { cache: "no-store" }),
+    ]);
     if (res.status === 401) return (window.location.href = "/login");
     const d = await res.json();
+    const cd = await cres.json().catch(() => []);
     if (!res.ok) setLoadError(d.error || "تعذر التحميل");
     else setItems(d);
+    if (cres.ok) setCats(cd);
     setLoading(false);
+  }
+
+  // إضافة تصنيف جديد، تُستعمل من نافذة الفائدة ومن إدارة التصنيفات
+  async function addCategory(label) {
+    const res = await fetch("/api/categories", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label }),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(d.error || "تعذر إضافة التصنيف");
+      return null;
+    }
+    setCats((xs) => [...xs, d]);
+    flash(`أُضيف تصنيف «${d.label}»`);
+    return d;
   }
   useEffect(() => { load(); }, []);
 
@@ -114,7 +138,7 @@ export default function Home() {
             <button className={`tab ${tab === "all" ? "active" : ""}`} onClick={() => setTab("all")}>
               الكل <span className="n">{counts.all || 0}</span>
             </button>
-            {CATEGORIES.map((c) => (
+            {cats.map((c) => (
               <button
                 key={c.key}
                 className={`tab ${tab === c.key ? "active" : ""}`}
@@ -123,6 +147,9 @@ export default function Home() {
                 {c.label} <span className="n">{counts[c.key] || 0}</span>
               </button>
             ))}
+            <button className="tab add-tab" onClick={() => setManaging(true)} aria-label="إدارة التصنيفات">
+              ＋ تصنيف
+            </button>
           </nav>
         </div>
       </header>
@@ -140,7 +167,7 @@ export default function Home() {
         ) : (
           <div className="list">
             {shown.map((it) => {
-              const c = categoryOf(it.category);
+              const c = categoryOf(cats, it.category);
               const tags = (it.tags || "").split(/[،,]/).map((t) => t.trim()).filter(Boolean);
               return (
                 <article key={it.id} className="card" style={{ "--cat": c.color }}>
@@ -181,6 +208,8 @@ export default function Home() {
       {editing && (
         <Editor
           initial={editing}
+          cats={cats}
+          onAddCategory={addCategory}
           onClose={() => setEditing(null)}
           onSaved={(row, isNew) => {
             setItems((xs) => (isNew ? [row, ...xs] : xs.map((x) => (x.id === row.id ? row : x))));
@@ -195,6 +224,7 @@ export default function Home() {
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h2>القائمة</h2>
             <div className="menu">
+              <button onClick={() => { setMenu(false); setManaging(true); }}>إدارة التصنيفات</button>
               <button onClick={() => { setMenu(false); setImporting(true); }}>استيراد فوائد (ملف JSON)</button>
               <button onClick={() => (window.location.href = "/api/export")}>تنزيل نسخة احتياطية</button>
               <button onClick={logout}>تسجيل الخروج</button>
@@ -210,15 +240,163 @@ export default function Home() {
         />
       )}
 
+      {managing && (
+        <CategoryManager
+          cats={cats}
+          counts={counts}
+          onAdd={addCategory}
+          onChange={setCats}
+          onDeleted={(key, moved) => {
+            setCats((xs) => xs.filter((c) => c.key !== key));
+            if (moved) setItems((xs) => xs.map((x) => (x.category === key ? { ...x, category: FALLBACK_KEY } : x)));
+            if (tab === key) setTab("all");
+            flash(moved ? `حُذف التصنيف، ونُقلت ${moved} إلى «فوائد متفرقة»` : "حُذف التصنيف");
+          }}
+          onClose={() => setManaging(false)}
+        />
+      )}
+
       {toast && <div className="toast">{toast}</div>}
     </>
   );
 }
 
-function Editor({ initial, onClose, onSaved }) {
+function CategoryManager({ cats, counts, onAdd, onChange, onDeleted, onClose }) {
+  const [newLabel, setNewLabel] = useState("");
+  const [editKey, setEditKey] = useState(null);
+  const [editLabel, setEditLabel] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function add() {
+    if (!newLabel.trim()) return;
+    setBusy(true);
+    const c = await onAdd(newLabel.trim());
+    setBusy(false);
+    if (c) setNewLabel("");
+  }
+
+  async function update(key, patch) {
+    const res = await fetch(`/api/categories/${key}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return alert(d.error || "تعذر الحفظ");
+    onChange(cats.map((c) => (c.key === key ? d : c)));
+    setEditKey(null);
+  }
+
+  async function move(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= cats.length) return;
+    const next = [...cats];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+    await fetch("/api/categories", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order: next.map((c) => c.key) }),
+    });
+  }
+
+  async function remove(c) {
+    const n = counts[c.key] || 0;
+    const msg = n
+      ? `حذف تصنيف «${c.label}»؟\nفيه ${n} من الفوائد، وستنتقل إلى «فوائد متفرقة» ولن تُحذف.`
+      : `حذف تصنيف «${c.label}»؟`;
+    if (!confirm(msg)) return;
+    const res = await fetch(`/api/categories/${c.key}`, { method: "DELETE" });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return alert(d.error || "تعذر الحذف");
+    onDeleted(c.key, d.moved || 0);
+  }
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <h2>التصنيفات</h2>
+
+        <div className="cat-add">
+          <input
+            value={newLabel}
+            onChange={(e) => setNewLabel(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && add()}
+            placeholder="اسم تصنيف جديد، مثل: أصول الفقه"
+          />
+          <button className="btn primary" onClick={add} disabled={busy || !newLabel.trim()}>إضافة</button>
+        </div>
+
+        <div className="cat-list">
+          {cats.map((c, i) => (
+            <div key={c.key} className="cat-row" style={{ "--c": c.color }}>
+              <span className="dot" />
+              {editKey === c.key ? (
+                <>
+                  <input
+                    className="cat-edit"
+                    value={editLabel}
+                    autoFocus
+                    onChange={(e) => setEditLabel(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && update(c.key, { label: editLabel })}
+                  />
+                  <button className="link-btn" onClick={() => update(c.key, { label: editLabel })}>حفظ</button>
+                  <button className="link-btn" onClick={() => setEditKey(null)}>إلغاء</button>
+                </>
+              ) : (
+                <>
+                  <span className="cat-name">
+                    {c.label} <span className="n">{counts[c.key] || 0}</span>
+                  </span>
+                  <button className="link-btn" onClick={() => move(i, -1)} disabled={i === 0} aria-label="تقديم">▲</button>
+                  <button className="link-btn" onClick={() => move(i, 1)} disabled={i === cats.length - 1} aria-label="تأخير">▼</button>
+                  <button className="link-btn" onClick={() => { setEditKey(c.key); setEditLabel(c.label); }}>تسمية</button>
+                  {c.key !== FALLBACK_KEY && (
+                    <button className="link-btn danger" onClick={() => remove(c)}>حذف</button>
+                  )}
+                </>
+              )}
+              {editKey === c.key && (
+                <div className="swatches">
+                  {PALETTE.map((p) => (
+                    <button
+                      key={p}
+                      className={`swatch ${p === c.color ? "on" : ""}`}
+                      style={{ background: p }}
+                      onClick={() => update(c.key, { label: editLabel, color: p })}
+                      aria-label="لون"
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <p className="hint">اضغط «تسمية» لتغيير الاسم أو اللون. وإذا حذفت تصنيفًا انتقلت فوائده إلى «فوائد متفرقة».</p>
+        <div className="row-btns">
+          <button className="btn ghost" style={{ flex: 1 }} onClick={onClose}>تم</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Editor({ initial, cats, onAddCategory, onClose, onSaved }) {
   const [f, setF] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [newCat, setNewCat] = useState("");
+
+  async function createCat() {
+    if (!newCat.trim()) return;
+    const c = await onAddCategory(newCat.trim());
+    if (c) {
+      setF((x) => ({ ...x, category: c.key }));
+      setNewCat("");
+      setAdding(false);
+    }
+  }
   const isNew = !initial.id;
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
@@ -249,7 +427,7 @@ function Editor({ initial, onClose, onSaved }) {
         <div className="field">
           <label>التصنيف</label>
           <div className="cat-pick">
-            {CATEGORIES.map((c) => (
+            {cats.map((c) => (
               <button
                 key={c.key}
                 type="button"
@@ -258,6 +436,20 @@ function Editor({ initial, onClose, onSaved }) {
                 onClick={() => setF({ ...f, category: c.key })}
               >{c.label}</button>
             ))}
+            {adding ? (
+              <span className="cat-inline">
+                <input
+                  value={newCat}
+                  autoFocus
+                  placeholder="اسم التصنيف"
+                  onChange={(e) => setNewCat(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); createCat(); } }}
+                />
+                <button type="button" className="on-add" onClick={createCat}>إضافة</button>
+              </span>
+            ) : (
+              <button type="button" className="new-cat" onClick={() => setAdding(true)}>＋ تصنيف جديد</button>
+            )}
           </div>
         </div>
         <div className="field">
@@ -297,7 +489,7 @@ function Importer({ onClose, onDone }) {
     let data;
     try {
       data = JSON.parse(text);
-      if (!Array.isArray(data)) data = [data];
+      if (!Array.isArray(data) && !Array.isArray(data?.fawaid)) data = [data];
     } catch {
       return setError("الملف ليس بصيغة JSON صحيحة");
     }

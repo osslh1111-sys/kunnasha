@@ -123,6 +123,30 @@ mark { background: #f6dc8a; color: inherit; border-radius: 3px; padding: 0 1px; 
   border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 14px;
 }
 .cat-pick button.on { background: var(--c); border-color: var(--c); color: #fff; }
+.cat-pick .new-cat { border-style: dashed; color: var(--muted); background: transparent; }
+.cat-inline { display: inline-flex; gap: 6px; align-items: center; }
+.cat-inline input { width: 150px; border: 1px solid var(--accent); border-radius: 999px; padding: 6px 12px; outline: none; }
+.cat-pick .on-add { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tab.add-tab { border-style: dashed; color: var(--muted); background: transparent; }
+
+.cat-add { display: flex; gap: 8px; margin-bottom: 14px; }
+.cat-add input { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; background: #fff; }
+.cat-add input:focus { border-color: var(--accent); }
+.cat-add .btn { flex: none; padding: 10px 16px; }
+.cat-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.cat-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff;
+}
+.cat-row .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); flex: none; margin-left: 4px; }
+.cat-row .cat-name { flex: 1; font-size: 15px; }
+.cat-row .cat-name .n { font-size: 12px; color: var(--muted); }
+.cat-row .cat-edit { flex: 1; min-width: 120px; border: 1px solid var(--accent); border-radius: 8px; padding: 6px 10px; outline: none; }
+.cat-row .link-btn:disabled { opacity: 0.3; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; padding: 8px 18px 2px; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; }
+.swatch.on { border-color: var(--ink); box-shadow: 0 0 0 2px #fff inset; }
+
 .row-btns { display: flex; gap: 8px; margin-top: 16px; }
 .btn { border: none; border-radius: 12px; padding: 12px 18px; font-weight: 600; }
 .btn.primary { background: var(--accent); color: #fff; flex: 1; }
