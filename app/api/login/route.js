@@ -1,15 +1,16 @@
 import { NextResponse } from "next/server";
-import { COOKIE_NAME, sessionToken } from "@/lib/auth";
+import { COOKIE_NAME, sessionToken, appPassword, normalizePassword } from "@/lib/auth";
 
 export async function POST(request) {
   const { password } = await request.json().catch(() => ({}));
-  if (!process.env.APP_PASSWORD) {
+  const expected = appPassword();
+  if (!expected) {
     return NextResponse.json(
       { error: "لم تُضبط كلمة المرور في Vercel (APP_PASSWORD)" },
       { status: 500 }
     );
   }
-  if (password !== process.env.APP_PASSWORD) {
+  if (normalizePassword(password) !== expected) {
     await new Promise((r) => setTimeout(r, 800));
     return NextResponse.json({ error: "كلمة المرور غير صحيحة" }, { status: 401 });
   }

@@ -144,6 +144,11 @@ mark { background: #f6dc8a; color: inherit; border-radius: 3px; padding: 0 1px; 
   background: var(--card); text-align: center; outline: none; margin-bottom: 10px;
 }
 .login .btn { width: 100%; }
+.login .show-pass {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 14px; color: var(--muted); margin: 0 0 14px; cursor: pointer;
+}
+.login .show-pass input { width: auto; margin: 0; }
 
 .toast {
   position: fixed; bottom: calc(96px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
