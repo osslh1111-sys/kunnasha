@@ -44,6 +44,10 @@ button { cursor: pointer; }
   width: 40px; height: 40px; display: grid; place-items: center; font-size: 18px;
 }
 
+.top-actions { display: flex; gap: 8px; }
+.icon-btn.spinning { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
 .search {
   margin-top: 10px; width: 100%; border: 1px solid var(--line); background: var(--card);
   border-radius: 12px; padding: 10px 14px; outline: none;

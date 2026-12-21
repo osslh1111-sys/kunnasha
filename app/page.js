@@ -48,6 +48,7 @@ export default function Home() {
   const [toast, setToast] = useState("");
   const [cats, setCats] = useState([]);
   const [managing, setManaging] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   async function load() {
     setLoadError("");
@@ -81,6 +82,24 @@ export default function Home() {
     return d;
   }
   useEffect(() => { load(); }, []);
+
+  // تحديث تلقائي عند العودة إلى التطبيق بعد مغادرته
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  async function refresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await load();
+    } finally {
+      setRefreshing(false);
+    }
+    flash("حُدِّثت الكناشة");
+  }
 
   function flash(msg) {
     setToast(msg);
@@ -125,7 +144,15 @@ export default function Home() {
               <h1>كناشة الفوائد</h1>
               <span className="count">{countLabel(items.length)}</span>
             </div>
-            <button className="icon-btn" onClick={() => setMenu(true)} aria-label="القائمة">⋯</button>
+            <div className="top-actions">
+              <button
+                className={"icon-btn" + (refreshing ? " spinning" : "")}
+                onClick={refresh}
+                aria-label="تحديث"
+                title="تحديث"
+              >↻</button>
+              <button className="icon-btn" onClick={() => setMenu(true)} aria-label="القائمة">⋯</button>
+            </div>
           </div>
           <input
             className="search"
