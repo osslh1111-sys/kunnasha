@@ -1,26 +1,21 @@
-import { NextResponse } from "next/server";
-import { COOKIE_NAME, sessionToken, appPassword, normalizePassword } from "@/lib/auth";
+import { checkPassword, envPassword } from "@/lib/auth";
+import { getSetting } from "@/lib/settings";
+import { fail, slow, withSession } from "@/lib/account";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(request) {
-  const { password } = await request.json().catch(() => ({}));
-  const expected = appPassword();
-  if (!expected) {
-    return NextResponse.json(
-      { error: "لم تُضبط كلمة المرور في Vercel (APP_PASSWORD)" },
-      { status: 500 }
-    );
+  try {
+    const { password } = await request.json().catch(() => ({}));
+    if (!envPassword() && !(await getSetting("password_hash"))) {
+      return fail("لم تُضبط كلمة المرور في Vercel (APP_PASSWORD)", 500);
+    }
+    if (!(await checkPassword(password))) {
+      await slow();
+      return fail("كلمة المرور غير صحيحة", 401);
+    }
+    return withSession({ ok: true });
+  } catch (e) {
+    return fail(e.message || "خطأ في الخادم", 500);
   }
-  if (normalizePassword(password) !== expected) {
-    await new Promise((r) => setTimeout(r, 800));
-    return NextResponse.json({ error: "كلمة المرور غير صحيحة" }, { status: 401 });
-  }
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(COOKIE_NAME, await sessionToken(), {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 365,
-  });
-  return res;
 }

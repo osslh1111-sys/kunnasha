@@ -6,6 +6,8 @@ export async function middleware(request) {
   const open =
     pathname === "/login" ||
     pathname === "/api/login" ||
+    pathname === "/recover" ||
+    pathname === "/api/recover" ||
     pathname === "/manifest.webmanifest" ||
     pathname.startsWith("/icon") ||
     pathname.startsWith("/apple-touch-icon");

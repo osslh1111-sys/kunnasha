@@ -49,6 +49,7 @@ export default function Home() {
   const [cats, setCats] = useState([]);
   const [managing, setManaging] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [noRecovery, setNoRecovery] = useState(false);
 
   async function load() {
     setLoadError("");
@@ -82,6 +83,18 @@ export default function Home() {
     return d;
   }
   useEffect(() => { load(); }, []);
+
+  // تنبيه إن لم يُنشأ رمز استعادة بعد
+  useEffect(() => {
+    fetch("/api/account", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        let hidden = false;
+        try { hidden = localStorage.getItem("hideRecoveryNotice") === "1"; } catch {}
+        if (d && !d.hasRecovery && !hidden) setNoRecovery(true);
+      })
+      .catch(() => {});
+  }, []);
 
   // تحديث تلقائي عند العودة إلى التطبيق بعد مغادرته
   useEffect(() => {
@@ -182,6 +195,18 @@ export default function Home() {
       </header>
 
       <main className="wrap">
+        {noRecovery && (
+          <div className="notice">
+            لحماية كناشتك إن نسيت كلمة المرور: <a href="/account">أنشئ رمز استعادة</a>.{" "}
+            <button
+              className="link-btn"
+              onClick={() => {
+                try { localStorage.setItem("hideRecoveryNotice", "1"); } catch {}
+                setNoRecovery(false);
+              }}
+            >لاحقًا</button>
+          </div>
+        )}
         {loading ? (
           <div className="empty">…</div>
         ) : loadError ? (
@@ -254,6 +279,7 @@ export default function Home() {
               <button onClick={() => { setMenu(false); setManaging(true); }}>إدارة التصنيفات</button>
               <button onClick={() => { setMenu(false); setImporting(true); }}>استيراد فوائد (ملف JSON)</button>
               <button onClick={() => (window.location.href = "/api/export")}>تنزيل نسخة احتياطية</button>
+              <button onClick={() => (window.location.href = "/account")}>كلمة المرور ورمز الاستعادة</button>
               <button onClick={logout}>تسجيل الخروج</button>
             </div>
           </div>

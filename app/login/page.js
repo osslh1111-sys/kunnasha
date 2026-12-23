@@ -50,6 +50,7 @@ export default function Login() {
           {busy ? "…" : "دخول"}
         </button>
         {error && <div className="err">{error}</div>}
+        <a className="small-link" href="/recover">نسيت كلمة المرور؟</a>
       </form>
     </main>
   );
