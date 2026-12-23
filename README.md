@@ -4,13 +4,27 @@
 
 ## أنشئ كناشتك في خمس دقائق
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fosslh1111-sys%2Fkunnasha&project-name=kunnasha&repository-name=kunnasha&env=APP_PASSWORD&envDescription=%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D9%88%D8%B1%20%D8%A7%D9%84%D8%AA%D9%8A%20%D8%B3%D8%AA%D8%AF%D8%AE%D9%84%20%D8%A8%D9%87%D8%A7%20%D8%A5%D9%84%D9%89%20%D9%83%D9%86%D8%A7%D8%B4%D8%AA%D9%83&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+لإنشاء كناشتك طريقتان:
+- **الطريقة الأولى: النسخ (Fork)**، وهي المستحسنة، لأن تحديث كناشتك بعدها ضغطة زر.
+- **الطريقة الثانية: زر Deploy**، وهي أسرع قليلًا، لكن تحديث الكناشة بعدها يحتاج أوامر (انظر «تحديث كناشتك»).
 
 ### ما تحتاجه
 - حساب على [GitHub](https://github.com/signup) (مجاني).
 - حساب على [Vercel](https://vercel.com/signup) (مجاني)، والأسهل أن تنشئه بالدخول عن طريق GitHub.
 
-### الخطوات
+### الطريقة الأولى (المستحسنة): النسخ Fork
+1. **انسخ المستودع:** ادخل GitHub بحسابك، وافتح هذه الصفحة، واضغط **Fork** أعلاها ← **Create fork**. فتصير عندك نسخة باسم `kunnasha` في حسابك.
+2. **أنشئ المشروع في Vercel:** **Add New** ← **Project** ← اختر `kunnasha` من مستودعاتك ← **Import**.
+   - إن لم يظهر المستودع فاضغط **Adjust GitHub App Permissions** وامنح Vercel الوصول إليه.
+3. **كلمة المرور:** افتح قسم **Environment Variables** في الصفحة نفسها، واكتب في خانة الاسم `APP_PASSWORD` وفي خانة القيمة كلمة المرور التي تريدها، ثم اضغط **Deploy**.
+4. **قاعدة البيانات:** بعد انتهاء النشر افتح المشروع ← تبويب **Storage** ← **Create Database** ← **Neon** ← الخطة المجانية (Free) ← **Connect** إلى المشروع.
+5. **أعد النشر:** تبويب **Deployments** ← النقاط الثلاث بجانب آخر نشر ← **Redeploy**.
+6. **افتح رابطك** (ينتهي بـ `.vercel.app`) وادخل بكلمة المرور. ستجد الكناشة فارغة، وفيها ستة تصنيفات أولية.
+
+### الطريقة الثانية: زر Deploy
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fosslh1111-sys%2Fkunnasha&project-name=kunnasha&repository-name=kunnasha&env=APP_PASSWORD&envDescription=%D9%83%D9%84%D9%85%D8%A9%20%D8%A7%D9%84%D9%85%D8%B1%D9%88%D8%B1%20%D8%A7%D9%84%D8%AA%D9%8A%20%D8%B3%D8%AA%D8%AF%D8%AE%D9%84%20%D8%A8%D9%87%D8%A7%20%D8%A5%D9%84%D9%89%20%D9%83%D9%86%D8%A7%D8%B4%D8%AA%D9%83&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
 1. **اضغط زر «Deploy» أعلاه** وادخل بحساب Vercel.
 2. **اربط GitHub:** يطلب منك Vercel اسمًا للمستودع الجديد (اتركه `kunnasha`)، فيُنشئ نسخة من الكود في حسابك أنت.
 3. **قاعدة البيانات:** تظهر خطوة لإضافة **Neon** (قاعدة بيانات Postgres مجانية). اضغط إضافة/Create، واختر الخطة المجانية (Free)، ثم Create/Connect.
@@ -20,12 +34,34 @@
 5. **اضغط Deploy** وانتظر دقيقة أو اثنتين حتى تظهر رسالة النجاح، ثم اضغط **Continue to Dashboard** وافتح الرابط الظاهر (ينتهي بـ `.vercel.app`).
 6. **ادخل** بكلمة المرور. ستجد الكناشة فارغة، وفيها ستة تصنيفات أولية: النحو، الصرف، الفقه، التفسير، المعاجم والتصويب اللغوي، فوائد متفرقة.
 
-### إن لم تظهر خطوة Neon في الخطوة 3
+#### إن لم تظهر خطوة Neon في الخطوة 3
 بعد انتهاء النشر:
 1. افتح المشروع في Vercel ← تبويب **Storage** ← **Create Database** ← اختر **Neon** ← الخطة المجانية ← **Connect** إلى المشروع.
 2. ثم تبويب **Deployments** ← النقاط الثلاث بجانب آخر نشر ← **Redeploy**.
 
-### كلمة المرور ورمز الاستعادة
+## تحديث كناشتك
+
+حين تُضاف ميزات جديدة إلى هذا المستودع، لا تصل إلى كناشتك حتى تحدّثها. وفوائدك لا تتأثر بالتحديث، لأنها محفوظة في قاعدة بياناتك لا في الكود.
+
+### إن أنشأتها بالطريقة الأولى (Fork)
+1. افتح مستودعك `kunnasha` على GitHub.
+2. إن ظهر فوقه «This branch is … commits behind» فاضغط **Sync fork** ← **Update branch**.
+3. ينشر Vercel التحديث تلقائيًّا خلال دقيقة أو اثنتين.
+
+### إن أنشأتها بالطريقة الثانية (زر Deploy)
+مستودعك هنا نسخة مستقلة غير مربوطة بهذا المستودع، فيُحدَّث بأوامر تنفّذها من المتصفح دون تثبيت شيء:
+1. افتح مستودعك على GitHub ← زر **Code** الأخضر ← تبويب **Codespaces** ← **Create codespace on main**، فتنفتح شاشة في أسفلها نافذة أوامر (Terminal).
+2. الصق فيها هذه الأوامر واضغط Enter:
+   ```
+   git remote add upstream https://github.com/osslh1111-sys/kunnasha.git
+   git pull upstream main --allow-unrelated-histories --no-edit -X theirs
+   git push
+   ```
+   في المرات القادمة يكفي السطران الأخيران.
+3. ينشر Vercel التحديث تلقائيًّا خلال دقيقة أو اثنتين.
+4. احذف الـCodespace بعد ذلك من [github.com/codespaces](https://github.com/codespaces) حتى لا يستهلك من رصيدك المجاني.
+
+## كلمة المرور ورمز الاستعادة
 - **تغيير كلمة المرور:** من القائمة ⋯ ← «كلمة المرور ورمز الاستعادة». بعد التغيير تخرج الأجهزة الأخرى، فادخل فيها بالكلمة الجديدة.
 - **رمز الاستعادة:** يظهر لك أول مرة تغيّر فيها كلمة المرور، أو تنشئه من الصفحة نفسها. احفظه خارج الكناشة؛ فلن يظهر مرة أخرى.
 - **إن نسيت كلمة المرور:** في صفحة الدخول اضغط «نسيت كلمة المرور؟»، واكتب رمز الاستعادة وكلمة مرور جديدة. يُلغى الرمز القديم ويظهر لك رمز جديد فاحفظه.
